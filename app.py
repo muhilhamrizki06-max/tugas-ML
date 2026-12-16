@@ -5,12 +5,7 @@ from sklearn.linear_model import LogisticRegression
 
 app = Flask(__name__)
 
-# Lokasi folder proyek
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-# Memuat model Machine Learning
-model_path = os.path.join(BASE_DIR, 'model_voting.pkl')
-model = joblib.load(model_path)
 
 
 def fix_lr_multi_class(estimator):
@@ -21,41 +16,60 @@ def fix_lr_multi_class(estimator):
             fix_lr_multi_class(step)
     if hasattr(estimator, 'estimators_'):
         for sub in estimator.estimators_:
-            if isinstance(sub, tuple):
-                fix_lr_multi_class(sub[1])
-            else:
-                fix_lr_multi_class(sub)
+            fix_lr_multi_class(sub[1] if isinstance(sub, tuple) else sub)
     if hasattr(estimator, 'estimators'):
         for sub in estimator.estimators:
-            if isinstance(sub, tuple):
-                fix_lr_multi_class(sub[1])
-            else:
-                fix_lr_multi_class(sub)
+            fix_lr_multi_class(sub[1] if isinstance(sub, tuple) else sub)
 
 
-fix_lr_multi_class(model)
+model_iris = joblib.load(os.path.join(BASE_DIR, 'model_voting.pkl'))
+fix_lr_multi_class(model_iris)
+
+balance_path = os.path.join(BASE_DIR, 'model_balance_voting.pkl')
+model_balance = joblib.load(balance_path) if os.path.exists(balance_path) else None
+if model_balance is not None:
+    fix_lr_multi_class(model_balance)
 
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
     hasil = None
+    model_pilihan = 'iris'
 
     if request.method == 'POST':
+        model_pilihan = request.form.get('model_type', 'iris')
+
         try:
-            data = [[
-                float(request.form['sl']),
-                float(request.form['sw']),
-                float(request.form['pl']),
-                float(request.form['pw']),
-            ]]
+            if model_pilihan == 'iris':
+                data = [[
+                    float(request.form['sl']),
+                    float(request.form['sw']),
+                    float(request.form['pl']),
+                    float(request.form['pw']),
+                ]]
+                fix_lr_multi_class(model_iris)
+                hasil = model_iris.predict(data)[0]
 
-            fix_lr_multi_class(model)
-            hasil = model.predict(data)[0]
+            elif model_pilihan == 'balance':
+                if model_balance is None:
+                    hasil = 'Model Balance Scale belum tersedia'
+                else:
+                    data = [[
+                        float(request.form['lw']),
+                        float(request.form['ld']),
+                        float(request.form['rw']),
+                        float(request.form['rd']),
+                    ]]
+                    fix_lr_multi_class(model_balance)
+                    hasil = model_balance.predict(data)[0]
 
-        except ValueError:
+            else:
+                hasil = 'Model tidak dikenali'
+
+        except (ValueError, KeyError):
             hasil = 'Input tidak valid'
 
-    return render_template('index.html', hasil=hasil)
+    return render_template('index.html', hasil=hasil, model_pilihan=model_pilihan)
 
 
 if __name__ == '__main__':

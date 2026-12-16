@@ -3,34 +3,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prediksi Iris</title>
+  <title>Prediksi Iris &amp; Balance Scale</title>
   <style>
     body {
-  font-family: 'Segoe UI', sans-serif;
-  background: #ffc0d9;          /* <-- INI warna pink background */
-  min-height: 100vh;
-  ...
-}
-    body { font-family:'Segoe UI', sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; background: #ffc0d9;          /* <-- INI warna pink background */
-  min-height: 100vh; }
+      font-family: 'Segoe UI', sans-serif;
+      max-width: 420px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #ffc0d9;
+      min-height: 100vh;
+    }
     label { display: block; margin-top: 12px; }
-    input { width: 100%; padding: 8px; box-sizing: border-box; }
+    select, input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      box-sizing: border-box;
+    }
     button { margin-top: 16px; padding: 10px 16px; cursor: pointer; }
     .hasil { margin-top: 20px; padding: 12px; background: #faf6f8; border-radius: 6px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  
-  <h2>Prediksi Jenis Iris</h2>
+  <h2 id="judul-form">Prediksi Jenis Iris</h2>
+
   <form method="post">
-    <label>Sepal length <input type="number" step="any" name="sl" required></label>
-    <label>Sepal width <input type="number" step="any" name="sw" required></label>
-    <label>Petal length <input type="number" step="any" name="pl" required></label>
-    <label>Petal width <input type="number" step="any" name="pw" required></label>
+    <label>
+      Pilih Dataset / Model
+      <select name="model_type" id="model_type" onchange="gantiForm()">
+        <option value="iris" {% if model_pilihan == 'iris' %}selected{% endif %}>Iris</option>
+        <option value="balance" {% if model_pilihan == 'balance' %}selected{% endif %}>Balance Scale</option>
+      </select>
+    </label>
+
+    <div id="form-iris">
+      <label>Sepal length <input type="number" step="any" name="sl" class="input-iris" required></label>
+      <label>Sepal width <input type="number" step="any" name="sw" class="input-iris" required></label>
+      <label>Petal length <input type="number" step="any" name="pl" class="input-iris" required></label>
+      <label>Petal width <input type="number" step="any" name="pw" class="input-iris" required></label>
+    </div>
+
+    <div id="form-balance" class="hidden">
+      <label>Left weight <input type="number" step="any" name="lw" class="input-balance"></label>
+      <label>Left distance <input type="number" step="any" name="ld" class="input-balance"></label>
+      <label>Right weight <input type="number" step="any" name="rw" class="input-balance"></label>
+      <label>Right distance <input type="number" step="any" name="rd" class="input-balance"></label>
+    </div>
+
     <button type="submit">Prediksi</button>
   </form>
+
   {% if hasil %}
     <div class="hasil">Hasil: <b>{{ hasil }}</b></div>
   {% endif %}
+
+  <script>
+    function gantiForm() {
+      const tipe = document.getElementById('model_type').value;
+      const judul = document.getElementById('judul-form');
+      const divIris = document.getElementById('form-iris');
+      const divBalance = document.getElementById('form-balance');
+      const inputIris = document.querySelectorAll('.input-iris');
+      const inputBalance = document.querySelectorAll('.input-balance');
+
+      if (tipe === 'balance') {
+        judul.textContent = 'Prediksi Balance Scale';
+        divIris.classList.add('hidden');
+        divBalance.classList.remove('hidden');
+        inputIris.forEach((el) => { el.required = false; });
+        inputBalance.forEach((el) => { el.required = true; });
+      } else {
+        judul.textContent = 'Prediksi Jenis Iris';
+        divIris.classList.remove('hidden');
+        divBalance.classList.add('hidden');
+        inputIris.forEach((el) => { el.required = true; });
+        inputBalance.forEach((el) => { el.required = false; });
+      }
+    }
+
+    gantiForm();
+  </script>
 </body>
 </html>
